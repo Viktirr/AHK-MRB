@@ -1,4 +1,4 @@
-﻿; Make a new .ahk file, paste the following and save
+﻿; AHK-MRB v2.0.0-R4 (version 2.0.0 revision 4) (https://github.com/Viktirr/AHK-MRB)         ; This information is for your convenience (where you got the script from and where to go for issues)
 
 SendMode "Input"  ; Recommended for new scripts due to its superior speed and reliability.
 
@@ -48,28 +48,31 @@ SetWorkingDir "F:\Apps\ffmpeg"                                    ; Change this 
 global TemporaryDirectory := "F:\Videos\Temporary"                ; Change this to your temporary videos folder, you want to put the same folder as what's set up on OBS. BE CAREFUL: Selecting a folder with files in it WILL DELETE ALL OF THEM! I'm not responsible for this!
 global FinalDirectory := "F:\Videos"                              ; Your Videos folder that you wish to save the videos to.
 
+; If you've reached this point, you've read and updated everything you need. The rest are optional features.
+
 
 ; Video
-; If you're using DaVinci Resolve you may want to use x264 instead of x265 (x265 doesn't work in Resolve without Studio version), enable usex264Medium instead.
 global recordingFormat := ".mkv"    ; The file extension of your videos in OBS. Default: .mkv
+global outputFormat := ".mkv"       ; The file extension that will end up in your videos. .mkv is recommended to prevent corruption. Most video editors support .mkv, however if yours doesn't, use .mp4 (Possible values are: .mkv, .mp4) Default: .mkv
 
+; Video - Re-encoding options       ; Generally you don't need this, however if you're tight in space and want your computer to re-encode the videos automatically after you finish recording, feel free to tweak this.
 ; Use either x264 or x265.
 global usex264Medium := true        ; Alternative to x265, works with DaVinci Resolve.
 
-; x265 compression settings
-global x265SecondsThreshold := 0   	; ONLY IF YOU HAVE A VERY HIGH END COMPUTER !!! .. If your replay is shorter than the amount you select here, it will heavily compress your videos (with almost no reduction in quality), in order to see them, you may have to download VLC media player. This process may take up to 10x the length of the video, even more so if your resolution is high. To disable this, change the threshold to 0. Default: 0
+; x265 compression settings         
+global x265SecondsThreshold := 0   	; If the video is less than x seconds long, encode it with x265. This option only works if usex264Medium is set to false. Default: 0
 global x265Quality := 26            ; Video CRF while converting to x265, the lower the better the quality, however, you should leave as it is as it looks better than the 1440p option on YouTube. Default: 26
 
 ; x264 compression settings
-global x264SecondsThreshold := 0    ; Same as x265SecondsThreshold but for x264
-global x264Quality := 21            ; Set this to your OBS CRF setting. Default: 21
+global x264SecondsThreshold := 0    ; If the video is less than x seconds long, encode it with x264. This option only works if usex264Medium is set to true. Default: 0
+global x264Quality := 21            ; Video CRF value, the lower the value, the better the quality. Default: 21
 
 
 ; Audio
 ; If you're using DaVinci Resolve you may want to use aac instead of libopus, as libopus audio is choppy within DaVinci Resolve, and will affect your final render.
 ; More information here: https://trac.ffmpeg.org/wiki/Encode/HighQualityAudio
-global audioCodec := "copy"          ; Which audio codec to use? (Recommended values are: libopus, libvorbis, aac and copy (copy just copies the audio codec used in the video without processing it again) Default: "copy"
-global audioBitrate := "160k"       ; Select audio bitrate. (Recommended values are: 64k for libopus, 160k for aac) Default: "160k"
+global audioCodec := "copy"         ; Which audio codec to use? (Recommended values are: libopus, libvorbis, aac and copy (copy just copies the audio codec used in the video without processing it again) Default: "copy"
+global audioBitrate := "192k"       ; Select audio bitrate. (Recommended values are: 64k for libopus, 192k for aac) Default: "192k"
 
 ; UX (User Experience)
 ; The default options are recommended with disabled notification banners for AutoHotkey on system settings. You should also add AutoHotkey to priority on Focus Assist so you can hear the notifications while gaming. If you want to keep noise to a minimum, disable enableNotifications.
@@ -205,8 +208,8 @@ while true
                         RunWait A_ComSpec " /c start /belownormal /wait /b ffmpeg -nostdin " sseofstr " -i `"" A_LoopFileFullPath "`" -map 0:0 -map 0:1? -map 0:2? -map 0:3? -map 0:4? -c:v libx264 -movflags faststart -crf " x264Quality " -preset medium -x264opts opencl -ac 0 -c:a " audioCodec " -b:a:0 " audioBitrate " -b:a:1 " audioBitrate " -b:a:2 " audioBitrate " -b:a:3 " audioBitrate " `"" LastDirectory "\" FileName ".mp4`"",, "hide"
                     }
                 }
-		        else {
-		            RunWait A_ComSpec " /c start /belownormal /wait /b ffmpeg -nostdin " sseofstr " -i `"" A_LoopFileFullPath "`" -map 0:0 -map 0:1? -map 0:2? -map 0:3? -map 0:4? -c:v copy -ac 0 -c:a " audioCodec " -b:a:0 " audioBitrate " -b:a:1 " audioBitrate " -b:a:2 " audioBitrate " -b:a:3 " audioBitrate " `"" LastDirectory "\" FileName ".mp4`"",, "hide"
+		        else { ; Popular "Line 209" fixes go here.
+		            RunWait A_ComSpec " /c start /belownormal /wait /b ffmpeg -nostdin " sseofstr " -i `"" A_LoopFileFullPath "`" -map 0:v -map 0:a -c:v copy -c:a " audioCodec " -b:a " audioBitrate " `"" LastDirectory "\" FileName "" outputFormat "`"",, "hide"
 		        }
                 vidAmount := vidAmount + 1
                 if FileExist(LastDirectory "\" FileName ".mp4")
